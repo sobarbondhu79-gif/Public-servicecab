@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Service Cab</title>
+    
+    <link rel="manifest" href="data:application/manifest+json,{"name":"Public Service Cab","short_name":"PS Cab","start_url":".","display":"standalone","background_color":"#ffffff","theme_color":"#ffdd00","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/3202/3202926.png","sizes":"512x512","type":"image/png"}]}">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --primary: #ffdd00; --dark: #121212; --gray: #f8f9fa; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: var(--gray); }
+        
+        /* Header & Logo */
+        .header { background: white; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        #app-logo { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); margin-bottom: 10px; }
+        
+        .nav-bar { display: flex; background: white; border-bottom: 2px solid #eee; position: sticky; top: 0; z-index: 100; }
+        .nav-item { flex: 1; text-align: center; padding: 15px; cursor: pointer; font-weight: bold; color: #888; transition: 0.3s; }
+        .nav-item.active { color: var(--dark); border-bottom: 4px solid var(--primary); }
+
+        .container { padding: 15px; max-width: 450px; margin: auto; }
+        
+        /* Category Grid - Ola Style */
+        .cat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .cat-box { background: white; padding: 15px; border-radius: 15px; text-align: center; cursor: pointer; border: 2px solid transparent; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .cat-box.active { border-color: var(--primary); background: #fffdf0; }
+        .cat-box img { width: 45px; margin-bottom: 8px; }
+        .cat-box span { display: block; font-size: 14px; font-weight: bold; }
+        .cat-box small { font-size: 11px; color: #777; }
+
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        input { width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; outline: none; }
+        .btn { background: var(--primary); border: none; padding: 16px; width: 100%; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 16px; box-shadow: 0 4px 10px rgba(255, 221, 0, 0.3); }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <img id="app-logo" src="https://cdn-icons-png.flaticon.com/512/3202/3202926.png" alt="Logo">
+        <h2 style="margin:0; font-size: 22px;">Public Service Cab</h2>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="showTab('cust-page', this)">Customer</div>
+        <div class="nav-item" onclick="showTab('dr-page', this)">Driver</div>
+        <div class="nav-item" onclick="showTab('adm-page', this)">Admin</div>
+    </div>
+
+    <div class="container">
+        <div id="cust-page" class="tab-content">
+            <h3 style="margin-top:0;">গাড়ি পছন্দ করুন</h3>
+            <div class="cat-grid">
+                <div class="cat-box" onclick="setCat('Bike', 8, this)">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3198/3198336.png">
+                    <span>বাইক</span><small>₹8/কিমি</small>
+                </div>
+                <div class="cat-box" onclick="setCat('Toto', 10, this)">
+                    <img src="https://cdn-icons-png.flaticon.com/512/11244/11244721.png">
+                    <span>টোটো</span><small>₹10/কিমি</small>
+                </div>
+                <div class="cat-box" onclick="setCat('Car', 15, this)">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3202/3202926.png">
+                    <span>কার</span><small>₹15/কিমি</small>
+                </div>
+            </div>
+
+            <div class="card">
+                <input type="text" id="custName" placeholder="আপনার নাম">
+                <input type="text" id="pLoc" placeholder="পিকআপ লোকেশন">
+                <input type="text" id="dLoc" placeholder="ড্রপ লোকেশন">
+                <button class="btn" onclick="bookNow()">Book Now</button>
+            </div>
+            <div id="status-area"></div>
+        </div>
+
+        <div id="dr-page" class="tab-content hidden">
+            <div class="card">
+                <h3>ড্রাইভার লগইন</h3>
+                <input type="tel" id="drPhone" placeholder="ফোন নম্বর">
+                <button class="btn" onclick="driverLogin()">প্রবেশ করুন</button>
+            </div>
+        </div>
+
+        <div id="adm-page" class="tab-content hidden">
+            <div class="card">
+                <input type="password" id="admPass" placeholder="এডমিন পাসওয়ার্ড">
+                <button class="btn" onclick="adminLogin()">Login</button>
+            </div>
+            <div id="admin-panel" class="hidden">
+                <div class="card">
+                    <h4>লোগো আপডেট</h4>
+                    <p style="font-size:12px; color:#666;">অনলাইন থেকে লোগোর ছবির লিঙ্ক এখানে দিন:</p>
+                    <input type="text" id="logoInput" placeholder="https://example.com/logo.png">
+                    <button class="btn" onclick="updateLogo()">Update Photo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- FIREBASE CONFIG ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyDb6B5ApA4W-wwk9tuoyl2rBkxpUideN2s",
+        authDomain: "business-mart-ce95b.firebaseapp.com",
+        databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+        projectId: "business-mart-ce95b",
+        storageBucket: "business-mart-ce95b.firebasestorage.app",
+        messagingSenderId: "170861890839",
+        appId: "1:170861890839:web:a4b5f76880e451f4533b52"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // লোগো অটো-আপডেট সিস্টেম
+    db.ref('settings/logo').on('value', snap => {
+        if(snap.val()) document.getElementById('app-logo').src = snap.val();
+    });
+
+    let selectedCat = "";
+    function setCat(cat, rate, el) {
+        selectedCat = cat;
+        document.querySelectorAll('.cat-box').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function showTab(id, el) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(id).classList.remove('hidden');
+        el.classList.add('active');
+    }
+
+    function adminLogin() {
+        if(document.getElementById('admPass').value === '787648255') {
+            document.getElementById('admin-panel').classList.remove('hidden');
+        } else { alert("ভুল পাসওয়ার্ড!"); }
+    }
+
+    function updateLogo() {
+        const url = document.getElementById('logoInput').value;
+        if(url) {
+            db.ref('settings/logo').set(url);
+            alert("লোগো সফলভাবে আপডেট হয়েছে!");
+        }
+    }
+    
+    // বাকি ফাংশনগুলো আগের মতই থাকবে...
+</script>
+</body>
+</html>
